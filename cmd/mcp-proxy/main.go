@@ -63,6 +63,12 @@ func main() {
 				Usage:   "how long to wait for in-flight requests to finish on shutdown",
 			},
 			&cli.BoolFlag{
+				Name:    "tls-skip-verify",
+				Value:   false,
+				Sources: cli.EnvVars("MCP_PROXY_TLS_SKIP_VERIFY"),
+				Usage:   "skip TLS certificate verification for upstream requests (self-signed upstreams)",
+			},
+			&cli.BoolFlag{
 				Name:    "disable-localhost-protection",
 				Value:   false,
 				Sources: cli.EnvVars("MCP_PROXY_DISABLE_LOCALHOST_PROTECTION"),
@@ -107,7 +113,10 @@ func run(_ context.Context, cmd *cli.Command) error {
 	}
 
 	redactor := upstream.NewRedactor(collectSecrets(cfg, bearerToken)...)
-	httpClient := upstream.NewClient()
+	httpClient := upstream.NewClient(cmd.Bool("tls-skip-verify"))
+	if cmd.Bool("tls-skip-verify") {
+		logger.Warn("upstream TLS certificate verification is DISABLED")
+	}
 
 	mcpServer, err := server.Build(generatedTools, httpClient, redactor, version)
 	if err != nil {

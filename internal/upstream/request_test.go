@@ -16,7 +16,7 @@ func testUpstream(auth AuthConfig, redactor *Redactor) *Upstream {
 		BaseURL:  "https://api.example.com/v1",
 		Auth:     auth,
 		Timeout:  time.Second,
-		Client:   NewClient(),
+		Client:   NewClient(false),
 		Redactor: redactor,
 	}
 }

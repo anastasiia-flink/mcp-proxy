@@ -33,7 +33,7 @@ func buildProxy(t *testing.T, cfg *config.Config, bearerToken string) (*httptest
 		t.Fatalf("toolgen.Generate: %v", err)
 	}
 	redactor := upstream.NewRedactor(bearerToken)
-	mcpServer, err := server.Build(tools, upstream.NewClient(), redactor, "test")
+	mcpServer, err := server.Build(tools, upstream.NewClient(false), redactor, "test")
 	if err != nil {
 		t.Fatalf("server.Build: %v", err)
 	}

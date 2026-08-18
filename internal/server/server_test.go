@@ -26,7 +26,7 @@ func genTool(name string) toolgen.GeneratedTool {
 
 func TestBuildRejectsDuplicateToolNames(t *testing.T) {
 	tools := []toolgen.GeneratedTool{genTool("up_getX"), genTool("up_getX")}
-	_, err := Build(tools, upstream.NewClient(), nil, "test")
+	_, err := Build(tools, upstream.NewClient(false), nil, "test")
 	if err == nil {
 		t.Fatalf("expected an error for duplicate tool names")
 	}
@@ -37,7 +37,7 @@ func TestBuildRejectsDuplicateToolNames(t *testing.T) {
 
 func TestBuildRegistersDistinctTools(t *testing.T) {
 	tools := []toolgen.GeneratedTool{genTool("up_getX"), genTool("up_getY")}
-	mcpServer, err := Build(tools, upstream.NewClient(), nil, "test")
+	mcpServer, err := Build(tools, upstream.NewClient(false), nil, "test")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -48,7 +48,7 @@ func TestBuildRegistersDistinctTools(t *testing.T) {
 
 func TestBuildHandlerServesHealthzUnauthenticated(t *testing.T) {
 	tools := []toolgen.GeneratedTool{genTool("up_getX")}
-	mcpServer, err := Build(tools, upstream.NewClient(), nil, "test")
+	mcpServer, err := Build(tools, upstream.NewClient(false), nil, "test")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
