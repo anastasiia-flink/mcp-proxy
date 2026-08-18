@@ -80,6 +80,7 @@ func Build(tools []toolgen.GeneratedTool, httpClient *http.Client, redactor *ups
 			Upstream:     up,
 			Method:       t.Method,
 			PathTemplate: t.PathTemplate,
+			StaticQuery:  t.StaticQuery,
 			Params:       params,
 			Body:         t.Body,
 			Response:     t.Response,

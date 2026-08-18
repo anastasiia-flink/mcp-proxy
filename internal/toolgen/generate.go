@@ -75,6 +75,7 @@ func Generate(cfg *config.Config) ([]GeneratedTool, error) {
 				Timeout:      timeout,
 				Method:       tool.HTTP.Method,
 				PathTemplate: tool.HTTP.Path,
+				StaticQuery:  tool.HTTP.Query,
 				Params:       params,
 				Body:         body,
 				Response:     response,

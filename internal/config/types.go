@@ -46,10 +46,11 @@ type ToolConfig struct {
 // method/path template, the optional request body template, and the
 // optional response-shaping rule.
 type HTTPConfig struct {
-	Method   string          `yaml:"method"`
-	Path     string          `yaml:"path"`
-	Body     map[string]any  `yaml:"body,omitempty"`
-	Response *ResponseConfig `yaml:"response,omitempty"`
+	Method   string            `yaml:"method"`
+	Path     string            `yaml:"path"`
+	Query    map[string]string `yaml:"query,omitempty"` // static query params sent on every call (e.g. server-side field projection)
+	Body     map[string]any    `yaml:"body,omitempty"`
+	Response *ResponseConfig   `yaml:"response,omitempty"`
 }
 
 // ResponseConfig optionally reduces the upstream's JSON response to a

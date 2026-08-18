@@ -32,6 +32,7 @@ type GeneratedTool struct {
 	Timeout      time.Duration
 	Method       string
 	PathTemplate string
+	StaticQuery  map[string]string // fixed query params sent on every call
 	Params       []ParamDef        // path/query/header routing
 	Body         bodytmpl.Template // nil if the tool has no httpRequestBody
 	Response     respmap.Template  // nil if the tool has no response.select

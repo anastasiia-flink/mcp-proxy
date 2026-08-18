@@ -59,6 +59,7 @@ type ToolSpec struct {
 	Upstream     *Upstream
 	Method       string
 	PathTemplate string
+	StaticQuery  map[string]string // fixed query params sent on every call; tool parameters with the same name override them
 	Params       []ParamDef
 	Body         bodytmpl.Template // nil => no request body is ever sent
 	Response     respmap.Template  // nil => fall back to raw response passthrough

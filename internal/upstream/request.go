@@ -67,6 +67,9 @@ func buildRequest(spec *ToolSpec, args map[string]any) (req *http.Request, displ
 	u.RawPath = joinPath(base.EscapedPath(), rawPath)
 
 	query := u.Query()
+	for k, v := range spec.StaticQuery {
+		query.Set(k, v)
+	}
 	for _, p := range spec.Params {
 		if p.Location != ParamQuery {
 			continue
