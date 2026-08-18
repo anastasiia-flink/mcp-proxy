@@ -32,6 +32,16 @@ type funcCall struct {
 	MaxLen int // only meaningful for "truncate"
 }
 
+// eachBlock is compiled from a map containing a "$each" key: the array at
+// Steps is resolved from the response root, and Fields is rendered once per
+// element — with each element (not the response root) as the resolution
+// root. This produces one object per array element instead of parallel
+// arrays.
+type eachBlock struct {
+	Steps  []pathStep
+	Fields map[string]any
+}
+
 // Each "."-separated token may end in "[]"; the whole expression is wrapped
 // in braces — the same style as the path template's "{invoiceId}" and
 // httpRequestBody's "{paramName}". Examples: {id}, {customer.name},
@@ -65,6 +75,9 @@ func Compile(raw any) (Template, error) { return compileValue(raw) }
 func compileValue(raw any) (Template, error) {
 	switch v := raw.(type) {
 	case map[string]any:
+		if rawEach, ok := v["$each"]; ok {
+			return compileEach(v, rawEach)
+		}
 		out := map[string]any{}
 		for k, val := range v {
 			c, err := compileValue(val)
@@ -114,6 +127,32 @@ func compileValue(raw any) (Template, error) {
 	}
 }
 
+// compileEach compiles a map containing "$each" into an eachBlock. "$each"
+// must be a "{path}" string naming the array to iterate; every other key is
+// a normal template value, resolved per element at render time.
+func compileEach(v map[string]any, rawEach any) (Template, error) {
+	s, ok := rawEach.(string)
+	var m []string
+	if ok {
+		m = pathPattern.FindStringSubmatch(s)
+	}
+	if m == nil {
+		return nil, fmt.Errorf(`$each must be a "{path}" string naming an array, got %v`, rawEach)
+	}
+	fields := map[string]any{}
+	for k, val := range v {
+		if k == "$each" {
+			continue
+		}
+		c, err := compileValue(val)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", k, err)
+		}
+		fields[k] = c
+	}
+	return eachBlock{Steps: parsePath(m[1]), Fields: fields}, nil
+}
+
 func splitArgs(raw string) []string {
 	parts := strings.Split(raw, ",")
 	out := make([]string, len(parts))
@@ -148,6 +187,16 @@ func Render(tmpl Template, response any) any {
 		return resolveSteps(response, v.Steps)
 	case funcCall:
 		return applyTruncate(resolveSteps(response, v.Steps), v.MaxLen)
+	case eachBlock:
+		arr, ok := resolveSteps(response, v.Steps).([]any)
+		if !ok {
+			return nil
+		}
+		out := make([]any, len(arr))
+		for i, elem := range arr {
+			out[i] = Render(v.Fields, elem)
+		}
+		return out
 	default:
 		return v
 	}

@@ -157,3 +157,47 @@ func TestBareArrayRootTemplate(t *testing.T) {
 		t.Fatalf("got %#v, want %#v", got, want)
 	}
 }
+
+func TestEachRendersPerItemObjects(t *testing.T) {
+	tmpl := mustCompile(t, map[string]any{
+		"apps": map[string]any{
+			"$each": "{items}",
+			"name":  "{metadata.name}",
+			"sync":  "{status.sync}",
+		},
+	})
+	response := map[string]any{
+		"items": []any{
+			map[string]any{"metadata": map[string]any{"name": "a"}, "status": map[string]any{"sync": "Synced"}},
+			map[string]any{"metadata": map[string]any{"name": "b"}, "status": map[string]any{"sync": "OutOfSync"}},
+		},
+	}
+	got := Render(tmpl, response)
+	want := map[string]any{
+		"apps": []any{
+			map[string]any{"name": "a", "sync": "Synced"},
+			map[string]any{"name": "b", "sync": "OutOfSync"},
+		},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %#v, want %#v", got, want)
+	}
+}
+
+func TestEachOnMissingOrNonArrayYieldsNil(t *testing.T) {
+	tmpl := mustCompile(t, map[string]any{
+		"apps": map[string]any{"$each": "{items}", "name": "{name}"},
+	})
+	got := Render(tmpl, map[string]any{"items": "not-an-array"})
+	want := map[string]any{"apps": nil}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %#v, want %#v", got, want)
+	}
+}
+
+func TestEachRejectsNonPathValue(t *testing.T) {
+	_, err := Compile(map[string]any{"apps": map[string]any{"$each": 42}})
+	if err == nil {
+		t.Fatal("expected compile error for non-string $each")
+	}
+}
