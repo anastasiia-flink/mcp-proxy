@@ -56,4 +56,7 @@ type HTTPConfig struct {
 // purpose-built shape before it's returned to the calling LLM.
 type ResponseConfig struct {
 	Select any `yaml:"select"`
+	// Paginate adds optional offset/limit tool parameters that slice every
+	// $each block's output array.
+	Paginate bool `yaml:"paginate,omitempty"`
 }

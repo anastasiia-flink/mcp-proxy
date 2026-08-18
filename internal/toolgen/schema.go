@@ -79,3 +79,16 @@ func deepCopyValue(v any) any {
 		return v
 	}
 }
+
+// addPaginationParams adds the optional offset/limit parameters that
+// response.paginate exposes to the model. They are not routed upstream —
+// the proxy slices the selected output itself.
+func addPaginationParams(schema map[string]any) {
+	props, ok := schema["properties"].(map[string]any)
+	if !ok {
+		props = map[string]any{}
+		schema["properties"] = props
+	}
+	props["offset"] = map[string]any{"type": "integer", "minimum": 0, "description": "Number of items to skip."}
+	props["limit"] = map[string]any{"type": "integer", "minimum": 1, "description": "Maximum number of items to return."}
+}

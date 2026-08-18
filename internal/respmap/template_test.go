@@ -201,3 +201,26 @@ func TestEachRejectsNonPathValue(t *testing.T) {
 		t.Fatal("expected compile error for non-string $each")
 	}
 }
+
+func TestRenderPagedSlicesEachOutput(t *testing.T) {
+	tmpl := mustCompile(t, map[string]any{
+		"apps": map[string]any{"$each": "{items}", "name": "{name}"},
+	})
+	response := map[string]any{"items": []any{
+		map[string]any{"name": "a"}, map[string]any{"name": "b"},
+		map[string]any{"name": "c"}, map[string]any{"name": "d"},
+	}}
+	got := RenderPaged(tmpl, response, 1, 2)
+	want := map[string]any{"apps": []any{
+		map[string]any{"name": "b"}, map[string]any{"name": "c"},
+	}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %#v, want %#v", got, want)
+	}
+	// offset past the end yields an empty page, not an error
+	got = RenderPaged(tmpl, response, 10, 2)
+	want = map[string]any{"apps": []any{}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %#v, want %#v", got, want)
+	}
+}

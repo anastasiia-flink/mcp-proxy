@@ -64,7 +64,7 @@ func mapTransportError(spec *ToolSpec, err error, displayURL string) *mcp.CallTo
 // Error-status responses (4xx/5xx) are NEVER shaped by response.select —
 // debugging a failure needs more information, not less — and are always
 // shown raw (truncated).
-func mapUpstreamResponse(spec *ToolSpec, resp *http.Response) (*mcp.CallToolResult, error) {
+func mapUpstreamResponse(spec *ToolSpec, resp *http.Response, args map[string]any) (*mcp.CallToolResult, error) {
 	body, truncated, totalRead := readCapped(resp.Body, defaultMaxResponseBytes)
 
 	if resp.StatusCode >= 400 {
@@ -99,7 +99,12 @@ func mapUpstreamResponse(spec *ToolSpec, resp *http.Response) (*mcp.CallToolResu
 					fmt.Sprintf("upstream %q returned a body that could not be parsed as JSON for response field-selection: %v", spec.Upstream.Name, err)), nil
 			}
 		}
-		mapped := respmap.Render(spec.Response, parsed)
+		var mapped any
+		if spec.Paginate {
+			mapped = respmap.RenderPaged(spec.Response, parsed, intArg(args, "offset"), intArg(args, "limit"))
+		} else {
+			mapped = respmap.Render(spec.Response, parsed)
+		}
 		b, err := json.Marshal(mapped)
 		if err != nil {
 			return toolError(spec, "response_unparseable", fmt.Sprintf("could not encode mapped response: %v", err)), nil
@@ -148,6 +153,15 @@ func appendTruncationNote(text string, truncated bool, shownBytes int) string {
 		return text
 	}
 	return text + fmt.Sprintf("\n\n[...truncated: response exceeded %d bytes, showing first %d...]", defaultMaxResponseBytes, shownBytes)
+}
+
+// intArg reads an optional integer tool argument (JSON numbers decode as
+// float64); absent or non-numeric values yield 0.
+func intArg(args map[string]any, name string) int {
+	if f, ok := args[name].(float64); ok {
+		return int(f)
+	}
+	return 0
 }
 
 func isJSONContentType(ct string) bool {

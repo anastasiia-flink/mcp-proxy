@@ -46,7 +46,7 @@ func NewToolHandler(spec *ToolSpec) mcp.ToolHandler {
 		}
 		defer resp.Body.Close()
 
-		return mapUpstreamResponse(spec, resp)
+		return mapUpstreamResponse(spec, resp, args)
 	}
 }
 

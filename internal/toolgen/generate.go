@@ -44,6 +44,9 @@ func Generate(cfg *config.Config) ([]GeneratedTool, error) {
 			}
 			params, knownNames := deriveParams(schema)
 			inputSchema := buildInputSchema(schema)
+			if tool.HTTP.Response != nil && tool.HTTP.Response.Paginate {
+				addPaginationParams(inputSchema)
+			}
 
 			var body bodytmpl.Template
 			if tool.HTTP.Body != nil {
@@ -78,6 +81,7 @@ func Generate(cfg *config.Config) ([]GeneratedTool, error) {
 				Params:       params,
 				Body:         body,
 				Response:     response,
+				Paginate:     tool.HTTP.Response != nil && tool.HTTP.Response.Paginate,
 			})
 		}
 	}

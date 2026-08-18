@@ -35,4 +35,5 @@ type GeneratedTool struct {
 	Params       []ParamDef        // path/query/header routing
 	Body         bodytmpl.Template // nil if the tool has no httpRequestBody
 	Response     respmap.Template  // nil if the tool has no response.select
+	Paginate     bool              // response.paginate: offset/limit slice $each output
 }

@@ -62,4 +62,5 @@ type ToolSpec struct {
 	Params       []ParamDef
 	Body         bodytmpl.Template // nil => no request body is ever sent
 	Response     respmap.Template  // nil => fall back to raw response passthrough
+	Paginate     bool              // offset/limit args slice $each output arrays
 }

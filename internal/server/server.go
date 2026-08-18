@@ -83,6 +83,7 @@ func Build(tools []toolgen.GeneratedTool, httpClient *http.Client, redactor *ups
 			Params:       params,
 			Body:         t.Body,
 			Response:     t.Response,
+			Paginate:     t.Paginate,
 		}
 		mcpServer.AddTool(t.MCPTool, upstream.NewToolHandler(spec))
 	}

@@ -41,7 +41,7 @@ func TestMapUpstreamResponse4xxNeverShapedByResponseSelect(t *testing.T) {
 	}
 	spec := testSpec(tmpl, nil)
 
-	result, err := mapUpstreamResponse(spec, fakeResponse(404, `{"id":"abc","error":"not found"}`, nil))
+	result, err := mapUpstreamResponse(spec, fakeResponse(404, `{"id":"abc","error":"not found"}`, nil), nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -76,7 +76,7 @@ func TestMapUpstreamResponseSuccessWithResponseSelect(t *testing.T) {
 
 	result, err := mapUpstreamResponse(spec, fakeResponse(200,
 		`{"id":"inv_1","totals":{"grandTotal":42},"secretInternalField":"should not appear"}`,
-		map[string]string{"Content-Type": "application/json"}))
+		map[string]string{"Content-Type": "application/json"}), nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -103,7 +103,7 @@ func TestMapUpstreamResponseSuccessWithResponseSelect(t *testing.T) {
 
 func TestMapUpstreamResponseNoSelectFallsBackToRawPassthrough(t *testing.T) {
 	spec := testSpec(nil, nil)
-	result, err := mapUpstreamResponse(spec, fakeResponse(200, `{"a":1}`, map[string]string{"Content-Type": "application/json"}))
+	result, err := mapUpstreamResponse(spec, fakeResponse(200, `{"a":1}`, map[string]string{"Content-Type": "application/json"}), nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -122,7 +122,7 @@ func TestMapUpstreamResponseNonJSONBodyWithSelectYieldsResponseUnparseable(t *te
 	}
 	spec := testSpec(tmpl, nil)
 
-	result, err := mapUpstreamResponse(spec, fakeResponse(200, "not json at all", nil))
+	result, err := mapUpstreamResponse(spec, fakeResponse(200, "not json at all", nil), nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -173,7 +173,7 @@ func TestMapTransportErrorNeverLeaksQuerySecret(t *testing.T) {
 func TestMapUpstreamResponseTruncatesOversizedBody(t *testing.T) {
 	spec := testSpec(nil, nil)
 	big := strings.Repeat("a", defaultMaxResponseBytes+1000)
-	result, err := mapUpstreamResponse(spec, fakeResponse(200, big, map[string]string{"Content-Type": "text/plain"}))
+	result, err := mapUpstreamResponse(spec, fakeResponse(200, big, map[string]string{"Content-Type": "text/plain"}), nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -192,7 +192,7 @@ func TestMapUpstreamResponseEmptyBodyWithSelectResolvesToNulls(t *testing.T) {
 		t.Fatalf("compile: %v", err)
 	}
 	spec := testSpec(tmpl, nil)
-	result, err := mapUpstreamResponse(spec, fakeResponse(204, "", nil))
+	result, err := mapUpstreamResponse(spec, fakeResponse(204, "", nil), nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

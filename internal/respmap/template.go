@@ -170,17 +170,28 @@ func splitArgs(raw string) []string {
 // expected) yields nil for that field, rather than failing the whole call —
 // the tool result still comes back, just with that one field null.
 func Render(tmpl Template, response any) any {
+	return renderPaged(tmpl, response, 0, 0)
+}
+
+// RenderPaged is Render with offset/limit applied to every $each block's
+// array before its fields are rendered. offset<=0 skips nothing; limit<=0
+// means no limit. Non-$each output is unaffected.
+func RenderPaged(tmpl Template, response any, offset, limit int) any {
+	return renderPaged(tmpl, response, offset, limit)
+}
+
+func renderPaged(tmpl Template, response any, offset, limit int) any {
 	switch v := tmpl.(type) {
 	case map[string]any:
 		out := map[string]any{}
 		for k, val := range v {
-			out[k] = Render(val, response)
+			out[k] = renderPaged(val, response, offset, limit)
 		}
 		return out
 	case []any:
 		out := make([]any, len(v))
 		for i, val := range v {
-			out[i] = Render(val, response)
+			out[i] = renderPaged(val, response, offset, limit)
 		}
 		return out
 	case pathRef:
@@ -192,14 +203,29 @@ func Render(tmpl Template, response any) any {
 		if !ok {
 			return nil
 		}
+		arr = slicePage(arr, offset, limit)
 		out := make([]any, len(arr))
 		for i, elem := range arr {
-			out[i] = Render(v.Fields, elem)
+			out[i] = renderPaged(v.Fields, elem, offset, limit)
 		}
 		return out
 	default:
 		return v
 	}
+}
+
+func slicePage(arr []any, offset, limit int) []any {
+	if offset < 0 {
+		offset = 0
+	}
+	if offset > len(arr) {
+		offset = len(arr)
+	}
+	end := len(arr)
+	if limit > 0 && offset+limit < end {
+		end = offset + limit
+	}
+	return arr[offset:end]
 }
 
 // resolveSteps walks path steps against v. Hitting an Array step requires
