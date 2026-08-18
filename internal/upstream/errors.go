@@ -19,6 +19,13 @@ import (
 // proxy will ever read into memory / return to the model.
 const defaultMaxResponseBytes = 256 * 1024
 
+// selectMaxResponseBytes bounds the parse buffer for tools with
+// response.select configured: the selected output sent to the client is
+// small, but the upstream JSON it is extracted from can be much larger.
+// ponytail: fixed 16MiB cap; make it per-tool config if an upstream ever
+// legitimately exceeds it.
+const selectMaxResponseBytes = 16 * 1024 * 1024
+
 // errBody is the StructuredContent shape for every tool-level error result,
 // giving callers a stable "kind" field to branch on alongside the
 // human-readable message in Content.
@@ -65,12 +72,19 @@ func mapTransportError(spec *ToolSpec, err error, displayURL string) *mcp.CallTo
 // debugging a failure needs more information, not less — and are always
 // shown raw (truncated).
 func mapUpstreamResponse(spec *ToolSpec, resp *http.Response) (*mcp.CallToolResult, error) {
-	body, truncated, totalRead := readCapped(resp.Body, defaultMaxResponseBytes)
+	// response.select needs the FULL body to parse before shrinking it, so
+	// the read cap protecting the client from huge raw outputs must not
+	// bound the parse input. selectMaxResponseBytes still bounds memory.
+	maxRead := defaultMaxResponseBytes
+	if spec.Response != nil {
+		maxRead = selectMaxResponseBytes
+	}
+	body, truncated, totalRead := readCapped(resp.Body, maxRead)
 
 	if resp.StatusCode >= 400 {
 		snippet := string(body)
 		if truncated {
-			snippet += fmt.Sprintf(" [...truncated: response exceeded %d bytes, showing first %d...]", defaultMaxResponseBytes, len(body))
+			snippet += fmt.Sprintf(" [...truncated: response exceeded %d bytes, showing first %d...]", maxRead, len(body))
 		}
 		msg := spec.Upstream.Redactor.Redact(
 			fmt.Sprintf("upstream %q returned HTTP %d: %s", spec.Upstream.Name, resp.StatusCode, snippet))
@@ -92,6 +106,10 @@ func mapUpstreamResponse(spec *ToolSpec, resp *http.Response) (*mcp.CallToolResu
 	}
 
 	if spec.Response != nil {
+		if truncated {
+			return toolError(spec, "response_too_large",
+				fmt.Sprintf("upstream %q response exceeded %d bytes and cannot be field-selected; narrow the request with query parameters", spec.Upstream.Name, maxRead)), nil
+		}
 		var parsed any
 		if len(body) > 0 {
 			if err := json.Unmarshal(body, &parsed); err != nil {
